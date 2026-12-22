@@ -14,7 +14,7 @@ A public website, hosted on Vercel, showing **one India-wide pool** of AIESEC in
 applications (user, 2026-10-28). A sync job copies the data from
 EXPA into our database every 15 minutes; the website reads only that database.
 
-- **Live site:** https://aiesec-india-ogt.vercel.app/
+- **Live site:** https://india-ogt.vercel.app/
 
 - **Spec:** `spec_file.txt` lists the 10 fields each card shows (see Data Schema).
 - **Bare minimum (MVP):** the cards with contact info, EP manager and CV link.
@@ -363,3 +363,4 @@ Tests live next to the code they test, as `*.test.ts`.
 | 2026-10-28 | UI Spec: one corner for all big boxes — plain round 30 px (squircles removed; stat cards 26 → 30; navbar 30 instead of a full capsule, still a capsule on phones; stuck search bar 30 with 7 px padding) | User: navbar and cards had different corners; chose option A in the corner lab |
 | 2026-10-28 | **One card per person** (was one per application): the server groups rows by `person_id` into `PoolPerson` (new; endpoint now sends `PoolPerson[]`); card shows the newest matching application + "+N more"; popup lists all applications (matching ones first while filtering); stats: applicants big + applications, the rest in applications; dropdowns count people; CSV stays one row per application. Database and sync unchanged | User: condense one person's applications into one card. 2026-10-28: 903 applications = 349 people; 14 people have 10+ |
 | 2026-10-28 | Schema: `opportunity_id` on `applications` (EXPA `opportunity.id`); `opportunityUrl` in `PoolApplication`/`PoolPerson` applications. Popup: company name links to the public aiesec.org opportunity page; CSV: "Opportunity link" column | User: link each application to its opportunity; chose the public page, popup only, no job title, link in the CSV |
+| 2026-12-22 | Live URL → https://india-ogt.vercel.app/ (renamed in Vercel by the user on 2026-10-28; was `aiesec-india-ogt.vercel.app`). README rewritten as the hand-over document for an iGT CV pool | User confirmed the new address; asked for full documentation for the iGT build |
