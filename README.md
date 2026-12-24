@@ -9,10 +9,6 @@ A password-protected website that shows every **applied** outgoing Global Talent
 > **Status (December 2026):** live since 2026-10-16. About 900 applications from about 350
 > people in 24 LCs, refreshed every 15 minutes. 98 automated tests pass.
 
-This README is also the hand-over document for building an **iGT (incoming) CV pool** with the
-same design. Read [Building the iGT version](#building-the-igt-version) for what to copy, what to
-change and what to check first.
-
 ---
 
 ## Contents
@@ -24,11 +20,10 @@ change and what to check first.
 5. [Iterations](#5-iterations)
 6. [Bottlenecks faced](#6-bottlenecks-faced)
 7. [Areas for improvement](#7-areas-for-improvement)
-8. [Building the iGT version](#8-building-the-igt-version)
-9. [Getting started](#9-getting-started)
-10. [Project structure](#10-project-structure)
-11. [Security and data handling](#11-security-and-data-handling)
-12. [Project documents](#12-project-documents)
+8. [Getting started](#8-getting-started)
+9. [Project structure](#9-project-structure)
+10. [Security and data handling](#10-security-and-data-handling)
+11. [Project documents](#11-project-documents)
 
 **Words used in this file**
 
@@ -36,7 +31,7 @@ change and what to check first.
 |---|---|
 | EXPA | AIESEC's global platform. It holds every applicant, opportunity and application. |
 | LC / MC | Local committee (one city or university chapter) / member committee (one country). India's MC id on EXPA is `1585`. |
-| oGT / iGT | Outgoing / incoming Global Talent. oGT = Indians applying abroad. iGT = people from abroad applying to Indian opportunities. |
+| oGT | Outgoing Global Talent: people from India applying to opportunities abroad. |
 | GTa / GTe | Global Talent / Global Teacher, the two programmes. EXPA programme ids `8` and `9`. |
 | EP / EP manager | Exchange participant (the applicant) / the AIESEC member who looks after them. |
 | Entity | One login of this site: an LC, or `/india` for the whole country. |
@@ -205,7 +200,7 @@ Sync every 15 minutes + website cache up to 5 minutes = data is usually **at mos
 ## 4. Design
 
 The look is **monochrome with Apple "Liquid Glass"-style panels**. All values below are in
-`src/app/globals.css`; copy that file as the starting point for the iGT site.
+`src/app/globals.css`.
 
 ### 4.1 Colours
 
@@ -340,8 +335,7 @@ From `git log` and the Maintenance Log in `CLAUDE.md`.
 
 ## 6. Bottlenecks faced
 
-Grouped by area. Each one says what happened, the cause, and the fix. The iGT build will likely
-hit several of the same.
+Grouped by area. Each one says what happened, the cause, and the fix.
 
 ### 6.1 EXPA (data source)
 
@@ -422,81 +416,7 @@ My own assessment, most important first.
 
 ---
 
-## 8. Building the iGT version
-
-> **Status of this section:** a plan, not tested. The EXPA filter and field names for incoming
-> applications below are **guesses based on the oGT research**. Verify each one with a
-> read-only probe (copy `scripts/expa-probe.mjs`) before writing code.
-
-### 8.1 What changes in meaning
-
-| | oGT (this site) | iGT (new site) |
-|---|---|---|
-| Who | People from India applying abroad | People from abroad applying to opportunities **in India** |
-| The "LC" of a card | Applicant's **home LC** (in India) | Probably the **host LC** (the Indian LC that owns the opportunity) |
-| Login per LC sees | Applicants from that LC | Applicants to that LC's opportunities (to confirm) |
-| EP manager | `person.managers` (sending side) | Probably `opportunity.managers` (host side) — to confirm what the team needs |
-| Applicant's origin | Always India | New field: applicant's home country / MC |
-
-### 8.2 Likely EXPA changes (verify first)
-
-| Item | oGT value | iGT starting point |
-|---|---|---|
-| Filter | `person_home_mc: [1585]` | `opportunity_home_mc: [1585]` (seen in public AIESEC tools during research; not tested by us) |
-| Programmes | `[8, 9]` | Same ids `[8, 9]` (direction comes from the filter, not the programme) |
-| Status | `"open"` | `"open"` |
-| LC for filter and login | `person.home_lc { id name }` | `opportunity.home_lc { id name }` |
-| Closed-LC rule | applicant's home LC | host LC |
-| New field | — | `person.home_mc { name }` or `person.home_lc.country` (check which exists) |
-
-Also check: which applicant contact fields (email, phone, CV) an Indian MC token can read for
-foreign applicants, and the fill rate of each field. EXPA may restrict them; the probe will show it.
-
-### 8.3 What to copy unchanged
-
-- The whole design: `src/app/globals.css`, `src/components/*`, fonts, tokens, breakpoints, motion.
-- Login system: `src/lib/auth/*`, `supabase/entities.sql`, `src/app/actions.ts`.
-- Sync machinery: EXPA client (retries, read-only guard, token redaction), safety brake, delete
-  diff, `sync_runs`, GitHub workflow, Supabase Cron trigger.
-- Page tools: search, filters, pagination, address handling, statistics, CSV with the formula
-  guard, grouping by person.
-- The tests. Update them where the meaning changes.
-
-### 8.4 What to change (files)
-
-| File | Change |
-|---|---|
-| `src/lib/expa/applications.ts` | Filter (`opportunity_home_mc`), requested fields (host LC, applicant's country, host managers) |
-| `src/lib/expa/mapper.ts` | Map `home_lc_id` / `home_lc` from the host LC (or rename to `host_lc_*`); new country field |
-| `src/lib/pool/rules.ts` | Closed-LC rule on the host LC |
-| `supabase/schema.sql` | New columns if any (e.g. `home_country`) |
-| `src/app/layout.tsx`, `src/app/page.tsx`, `src/components/PoolApp.tsx` | Title "iGT CV Pool", CSV file name `igt-cv-pool-<slug>.csv` |
-| `src/lib/auth/session.ts` | Cookie name `igt_session` (avoids clashing with the oGT cookie) |
-| `supabase/scheduler.sql` | The new GitHub repository name in the dispatch URL |
-| `src/lib/pool/format.ts` | Opportunity link: still `aiesec.org/opportunity/global-talent/<id>` (check it works for Indian opportunities) |
-| `CLAUDE.md`, `docs/sops/*` | Rewrite for iGT **first**, then change the code |
-
-### 8.5 Recommended setup (my recommendation)
-
-Use a **separate copy** of this project: a new GitHub repository, a new Supabase project, a new
-Vercel project, and new secrets (`EXPA_ACCESS_TOKEN`, `SUPABASE_*`, a **new** `SESSION_SECRET`,
-a new GitHub trigger token). Reason: the two pools then cannot break each other, and a mistake
-in one never exposes the other's data. Sharing one database would save little and mix two sets
-of access rules.
-
-### 8.6 Order of work
-
-1. Decide the questions in 8.1 with the iGT team (which LC, which EP manager, which fields).
-2. Run the read-only probe: count, fill rates, field names, fetch time.
-3. Update `CLAUDE.md` and the SOPs.
-4. Change the mapper and rules, with tests; run `npm run sync:dry`.
-5. Create the database, run the SQL files, `db-check.mjs`, first real sync.
-6. Change the titles, deploy on Vercel, add the entities and passwords.
-7. Turn on the Supabase Cron trigger; check `sync_runs` for a day.
-
----
-
-## 9. Getting started
+## 8. Getting started
 
 ### Prerequisites
 
@@ -585,7 +505,7 @@ and the page tools (search, filters, grouping, pagination, statistics, CSV formu
 
 ---
 
-## 10. Project structure
+## 9. Project structure
 
 ```
 .github/workflows/sync.yml   Sync job (hourly backup schedule, manual button, monthly keep-alive)
@@ -617,7 +537,7 @@ Tests live next to the code they test, as `*.test.ts`.
 
 ---
 
-## 11. Security and data handling
+## 10. Security and data handling
 
 - **EXPA is read-only.** The client refuses anything but queries; nothing is ever written to EXPA.
 - **The website never calls EXPA.** It reads only from Supabase.
@@ -636,7 +556,7 @@ Tests live next to the code they test, as `*.test.ts`.
 
 ---
 
-## 12. Project documents
+## 11. Project documents
 
 | File | Contents |
 |---|---|
